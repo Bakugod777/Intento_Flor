@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ramo de lirios voxel</title>
+<meta name="claude:search" content="Ramo de flores en 3D hecho de cubos tipo voxel: lirios rosados y blancos con contorno oscuro, envueltos en papel rosado con un moño. Se puede girar arrastrando y acercar con la rueda o pellizcando. Estilo pixel art o Minecraft, como un regalo digital.">
+<style>
+:root{--bg:#120a14;--fg:#f7e9f1;--muted:#c4aebb;--accent:#ff7aab;--glow:#3a1531;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--glow:#2c0f26;--bg:#08060b;--fg:#f7e9f1;--muted:#b49cac;--accent:#ff6fa5;color-scheme:dark}}
+:root[data-theme="dark"]{--glow:#2c0f26;--bg:#08060b;--fg:#f7e9f1;--muted:#b49cac;--accent:#ff6fa5;color-scheme:dark}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(ellipse at 50% 42%,var(--glow),var(--bg) 70%);color:var(--fg);font-family:"Georgia",serif;overflow:hidden}
+canvas{position:fixed;inset:0;display:block;touch-action:none;cursor:grab}
+.note{position:fixed;left:0;right:0;bottom:0;padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px));text-align:center;pointer-events:none}
+.note h1{margin:0;font-size:1.6rem;font-style:italic;font-weight:400;color:var(--accent)}
+.note p{margin:4px 0 0;font:.85rem system-ui,sans-serif;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="note"><h1>Para ti</h1><p>Arrastra para girar el ramo, usa la rueda o pellizca para acercarlo</p></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const S=0.35,V=new Map();
+const put=(p,c)=>V.set(p.map(q=>Math.round(q/S)).join(','),c);
+const mix=(a,b,t)=>{t=Math.max(0,Math.min(1,t));return a.map((v,i)=>v+(b[i]-v)*t)};
+let seed=7;const rnd=()=>((seed=(seed*16807)%2147483647)/2147483647);
+const add=(a,b,k=1)=>a.map((v,i)=>v+b[i]*k);
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const norm=a=>{const l=Math.hypot(...a);return a.map(v=>v/l)};
+const C={pinkD:[.74,.12,.4],whiteL:[1,.99,.96],whiteD:[.86,.86,.8],stemD:[.2,.52,.08],stemL:[.6,.88,.22],leafD:[.1,.38,.06],leafL:[.42,.76,.16],ribD:[.55,.08,.32],ribL:[.92,.36,.62],wrapD:[.84,.7,.78],wrapL:[1,.95,.97],red:[.62,.12,.04],pinkM:[.96,.45,.67],blush:[1,.86,.92],yel:[.82,.9,.42]};
+
+// tallos sueltos
+for(const[cx,cz]of[[0,0],[1.7,0],[-1.7,0],[.85,1.5],[-.85,1.5],[.85,-1.5],[-.85,-1.5]])for(let y=0;y<14;y+=S)for(let x=-.8;x<=.8;x+=S)for(let z=-.8;z<=.8;z+=S)if(Math.hypot(x,z)<=.75)put([cx+x,y,cz+z],mix(C.stemD,C.stemL,.55+x*.6));
+// papel: cono con pliegues reales y frente abierto
+const R=y=>2.8+(y-12)*.5;
+for(let y=12;y<31.5;y+=S){const r0=R(y);for(let a=0;a<Math.PI*2;a+=S/r0*.7){const top=31-5*Math.max(0,Math.sin(a))+.8*Math.sin(a*9);if(y>top)continue;const f=Math.abs(Math.sin(a*8)),r=r0+f*.6;
+ for(const dr of[0,-.35])put([Math.cos(a)*(r+dr),y,Math.sin(a)*(r+dr)],mix(C.wrapD,C.wrapL,.35+.65*f));
+ if(y<top-3&&y>13){const r2=r+.7,fo=Math.abs(Math.sin(a*6+1));if(y<27-3*Math.sin(a)+1.2*Math.cos(a*4))put([Math.cos(a)*(r2+fo*.5),y,Math.sin(a)*(r2+fo*.5)],mix([.9,.55,.7],[1,.82,.89],fo))}}}
+// cinta y moño
+const RB=y=>R(y)+1.9;
+for(let y=15.5;y<17.6;y+=S){const r=RB(y),sh=1-Math.abs(y-16.5)/1.1;for(let a=0;a<Math.PI*2;a+=S/r*.7)put([Math.cos(a)*r,y,Math.sin(a)*r],mix(C.ribD,C.ribL,sh))}
+const cy=16.5,fz=RB(cy)+.3;
+for(const sd of[-1,1]){for(let u=0;u<1;u+=.015){const h=2.6*Math.sin(Math.PI*u)**.7+.4,x=sd*(1+u*6.5),yc=cy+.6+u*3;for(let v=-h;v<h;v+=S){const dp=1.8*Math.sin(Math.PI*u)*(1-(v/h)**2);put([x,yc+v,fz+dp],mix(C.ribD,C.ribL,.3+.7*(1-Math.abs(v)/h)))}}
+ for(let t=0;t<11;t+=S){for(let w=-1.1;w<=1.1;w+=S){if(t>10&&Math.abs(w)<.5)continue;put([sd*(1+t*.35)+w,cy-1-t,fz+.6-t*.1],mix(C.ribL,C.ribD,Math.abs(w)))}}}
+for(let x=-1.3;x<=1.3;x+=S)for(let y=cy-1;y<=cy+1.6;y+=S)put([x,y,fz+1.6],mix(C.ribD,C.ribL,.8-Math.abs(x)*.3));
+// follaje de fondo
+const O=[0,33,0];
+for(let x=-13;x<=13;x+=S)for(let y=24;y<=47;y+=S)for(let z=-13;z<=13;z+=S){const d=Math.hypot(x,y-33,z);if(d<=12.8&&d>11.6)put([x,y,z],mix(C.leafD,C.leafL,rnd()*.8))}
+for(let i=0;i<11;i++){const a=i*.57+.2,d=[Math.cos(a),0,Math.sin(a)];for(let t=0;t<8;t+=S*.6){const w=.7*(1-t/8);for(let s=-w;s<=w;s+=S)put([d[0]*(13+t)-d[2]*s,31+t*.5-t*t*.09,d[2]*(13+t)+d[0]*s],mix(C.leafD,C.leafL,.3+t/10))}}
+// lirios
+const sph=(th,ph)=>norm([Math.sin(th)*Math.cos(ph),Math.cos(th),Math.sin(th)*Math.sin(ph)]);
+const lilies=[[0,0,1,2.5]];for(let i=0;i<5;i++)lilies.push([.6,i*1.257+.3,i%3?1:0,i%2?3.5:.5]);for(let i=0;i<6;i++)lilies.push([1.12,i*1.047+.6,(i+1)%3?1:0,i%2?.3:3]);for(let i=0;i<6;i++)lilies.push([1.68,i*1.047+.1,i%3?1:0,i%2?2.5:0]);
+const EDGE_P=[.38,.03,.18],EDGE_W=[.55,.2,.35];
+for(const[th,ph,pink,ex]of lilies){
+ const n=sph(th,ph),c=add(O,n,13.2+ex),u=norm(Math.abs(n[1])>.95?[1,0,0]:cross(n,[0,1,0])),v=cross(n,u),rot=rnd()*6;
+ for(let t=11;t<13.4+ex;t+=S*.7)for(const o of[[0,0],[.35,0],[0,.35],[.35,.35]])put(add(add(add(O,n,t),u,o[0]),v,o[1]),mix(C.stemD,C.stemL,.5));
+ for(let k=0;k<6;k++){const a=k*Math.PI/3+rot,d=add(u.map(q=>q*Math.cos(a)),v,Math.sin(a)),sd=cross(n,d),L=k%2?6.8:7.6;
+  for(let t=0;t<1;t+=.02){const w=2.3*Math.sin(Math.PI*t)**.7*(1-.35*t),b=add(add(c,d,t*L),n,2.4*t-1.6*t*t-1.5*t**4);
+   for(let s=-w;s<=w;s+=S*.8){const q=Math.abs(s)/w,p=add(add(b,sd,s),n,.5*q*q);
+    let col=pink?mix(mix(C.pinkD,C.pinkM,q*1.5),C.whiteL,Math.max(0,q-.55)*2.2+Math.max(0,t-.8)*2.5):mix(mix(C.yel,C.whiteL,t*3),C.blush,q>.85?.35:0);
+    if(t>.15&&t<.55&&q<.6&&rnd()<(pink?.05:.02))col=C.red;
+    if(q>.9||t>.95||w-Math.abs(s)<S*.7)col=pink?EDGE_P:EDGE_W;
+    put(p,col);put(add(p,n,-.35),mix(col,C.whiteD,.3))}}}
+ for(let k=0;k<6;k++){const a=k*Math.PI/3+rot+.5,d=add(u.map(q=>q*Math.cos(a)),v,Math.sin(a));let p;
+  for(let t=0;t<2.6;t+=S*.7){p=add(add(c,n,t+.3),d,t*.4);put(p,C.yel)}put(add(p,n,.35),C.red)}}
+// capullos
+for(const[th,ph]of[[.95,.8],[.95,2.4],[.95,4],[.95,5.5],[.3,3.6]]){const n=sph(th,ph),c=add(O,n,12.8),u=norm(cross(n,[.01,1,0])),v=cross(n,u);
+ for(let t=0;t<5.5;t+=S*.6){const r=1.2*Math.sin(Math.PI*t/5.5)**.6+.1;for(let a=0;a<6.28;a+=S/(r+.3))put(add(add(add(c,n,t),u,Math.cos(a)*r),v,Math.sin(a)*r),mix(C.leafL,C.pinkM,t/5))}}
+// florecitas blancas en los huecos
+for(let i=0;i<110;i++){const n=sph(rnd()*1.4,rnd()*6.28),p=add(O,n,13+rnd()*1.6);put(p,C.whiteL)}
+// escena
+const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(r.domElement);
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.1,500);
+r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.0;
+sc.add(new THREE.HemisphereLight(0xfff2f8,0x2a1a30,.75));const dl=new THREE.DirectionalLight(0xfff0e0,.85);dl.position.set(30,50,40);sc.add(dl);const rim=new THREE.DirectionalLight(0xd89cff,.55);rim.position.set(-40,20,-40);sc.add(rim);
+const ent=[...V.entries()],mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(S*.94,S*.94,S*.94),new THREE.MeshLambertMaterial(),ent.length),m=new THREE.Matrix4(),col=new THREE.Color();
+ent.forEach(([k,c],i)=>{const[x,y,z]=k.split(',').map(Number);m.setPosition(x*S,y*S-25,z*S);mesh.setMatrixAt(i,m);mesh.setColorAt(i,col.setRGB(...c))});
+const g=new THREE.Group();g.add(mesh);sc.add(g);
+const pg=new THREE.BufferGeometry(),pp=[];for(let i=0;i<700;i++){const a=rnd()*6.28,b=Math.acos(2*rnd()-1),d=25+rnd()*45;pp.push(d*Math.sin(b)*Math.cos(a),d*Math.cos(b),d*Math.sin(b)*Math.sin(a))}
+pg.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));const pc=[];for(let i=0;i<700;i++)pc.push(...[[.77,.55,1],[1,.6,.8],[1,.9,.7]][i%3]);pg.setAttribute('color',new THREE.Float32BufferAttribute(pc,3));const stars=new THREE.Points(pg,new THREE.PointsMaterial({vertexColors:true,size:.8,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}));sc.add(stars);
+
+let ry=0,rx=.12,dist=78,idle=0;const pts=new Map();let pinch=0;
+const cv=r.domElement;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);idle=0});
+cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const[px,py]=pts.get(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pts.size===1){ry+=(e.clientX-px)*.008;rx=Math.max(-.6,Math.min(.8,rx+(e.clientY-py)*.006))}
+ else{const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)dist=Math.max(35,Math.min(140,dist*pinch/d));pinch=d}idle=0});
+const up=e=>{pts.delete(e.pointerId);pinch=0};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(35,Math.min(140,dist*(1+e.deltaY*.001)))},{passive:false});
+const rs=()=>{r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',rs);rs();
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function loop(){requestAnimationFrame(loop);if(!pts.size&&!still&&++idle>90)ry+=.003;
+ g.rotation.set(rx,ry,0);stars.rotation.y+=still?0:.0006;stars.material.opacity=.6+.3*Math.sin(performance.now()*.002);
+ const k=innerWidth<innerHeight?1.35:1;cam.position.set(0,2,dist*k);cam.lookAt(0,0,0);r.render(sc,cam)})();
+</script>
+</body>
+</html>
